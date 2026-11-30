@@ -1,3 +1,5 @@
+# Video Link - https://youtu.be/T9yd-ONu1X8
+
 # Part 2: Project -- The Double-Transform Pipeline
 import os
 import pandas as pd
@@ -11,23 +13,6 @@ from prefect import task, flow
 load_dotenv()
 supabase = create_client(os.getenv("SUPABASE_URL"), os.getenv("SUPABASE_KEY"))
 
-# Fetch all rows from weather_raw
-raw_response = supabase.table("weather_raw").select("*").execute()
-raw_rows = raw_response.data
-
-# Fetch all enriched rows from weather_enriched
-enriched_response = supabase.table("weather_enriched").select("*").execute()
-enriched_rows = enriched_response.data
-
-# How many raw records exist
-print(f"Fetched {len(raw_rows)} raw records from weather_raw")
-
-# How many enriched records exist
-print(f"Fetched {len(enriched_rows)} enriched records from weather_enriched")
-
-# How many rows need to be processed this run
-print(f"{len(raw_rows) - len(enriched_rows)} records to be processed this run")
-
 # Step 2: ML Transform 
 openai_client = OpenAI(api_key=os.environ["OPENAI_API_KEY"])
 
@@ -38,7 +23,7 @@ classifier = WeatherClassifier("weather_model/models/weather_classifier.pkl")
 def read_new_records():
     raw_rows = supabase.table("weather_raw").select("*").execute().data
     already_done = {r["date"] for r in supabase.table("weather_enriched").select("date").execute().data}
-    return [r for r in raw_rows if r["date"] not in already_done]
+    return raw_rows, already_done
 
 # ML Transform
 @task
@@ -153,9 +138,17 @@ due to rain. It would be helpful to state that to give proper insight into why t
 # Step 7: Orchestrate with Prefect 
 @flow(log_prints=True)
 def double_transform_flow():
-    records = read_new_records()
+    raw_rows, done = read_new_records()
+    records = [r for r in raw_rows if r["date"] not in done]
 
-    print(f"Records to process: {len(records)}")
+    # How many raw records exist
+    print(f"Fetched {len(raw_rows)} raw records from weather_raw")
+
+    # How many enriched records exist
+    print(f"Fetched {len(done)} enriched records from weather_enriched")
+
+    # How many rows need to be processed this run
+    print(f"{len(records)} records to be processed this run")
 
     if not records:
         print("Nothing to do -- all records already enriched.")
