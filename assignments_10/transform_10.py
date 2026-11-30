@@ -188,7 +188,7 @@ def double_transform_flow():
 
     count = load(enrichment_records)
 
-    print(f"Upserted {len(count)} rows into weather_enriched")
+    print(f"Upserted {count} rows into weather_enriched")
 
 if __name__ == "__main__":
     double_transform_flow()
