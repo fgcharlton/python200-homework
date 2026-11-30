@@ -2,7 +2,6 @@
 
 # Part 2: Project -- The Double-Transform Pipeline
 import os
-import pandas as pd
 from dotenv import load_dotenv
 from supabase import create_client
 from openai import OpenAI
@@ -80,7 +79,7 @@ def enrich(enrichment_records, raw_records):
             record["llm_summary"] = "Recommendation unavailable."
 
         if (i + 1) % 50 == 0:
-            print(f"    Process {i + 1} / {len(enrichment_records)}")
+            print(f"    Processed {i + 1} / {len(enrichment_records)}")
 
     return enrichment_records
 
@@ -96,28 +95,30 @@ def load(enrichment_records):
 
 
 # Step 5: Verify 
-# Total number of rows
-enriched_response = supabase.table("weather_enriched").select("*").execute()
-enriched_rows = enriched_response.data
-print(f"Fetched {len(enriched_rows)} enriched records from weather_enriched")
+@task
+def verify():
+    # Total number of rows
+    enriched_response = supabase.table("weather_enriched").select("*").execute()
+    enriched_rows = enriched_response.data
+    print(f"Fetched {len(enriched_rows)} enriched dates from weather_enriched")
 
-# Five sample rows
-sample = supabase.table("weather_enriched").select("*").limit(5).execute()
+    # Five sample rows
+    sample = supabase.table("weather_enriched").select("*").limit(5).execute()
 
-for row in sample.data:
-    print(f"\n{row['date']} | good={row['good_for_running']} | conf={row['confidence']:.2f}")
-    print(f"   {row['llm_summary']}")
-    print()
+    for row in sample.data:
+        print(f"\n{row['date']} | good={row['good_for_running']} | conf={row['confidence']:.2f}")
+        print(f"   {row['llm_summary']}")
+        print()
 
-# Number of rows classified as good
-good_count = (
-    supabase.table("weather_enriched")
-    .select("date", count="exact")
-    .eq("good_for_running", True)
-    .execute()
-)
+    # Number of rows classified as good
+    good_count = (
+        supabase.table("weather_enriched")
+        .select("date", count="exact")
+        .eq("good_for_running", True)
+        .execute()
+    )
 
-print(f"Good-for-running days in weather_enriched: {good_count.count}")
+    print(f"Good-for-running days in weather_enriched: {good_count.count}")
 
 # Do the summaries accurately reflect the weather features and the model's prediction?
 """
@@ -157,7 +158,7 @@ def double_transform_flow():
     print(f"Processing {len(records)} new records")
     enrichment_records = classify(records)
 
-    # How many days were. classified as good, and what is the confidence range?
+    # How many days were classified as good, and what is the confidence range?
     good_days = [r for r in enrichment_records if r["good_for_running"]]
     confidences = [r['confidence'] for r in enrichment_records]
     skip_days = [r for r in enrichment_records if not r["good_for_running"]]
@@ -173,7 +174,7 @@ def double_transform_flow():
         print(f"    {r['date']}: {r['confidence']:.3f}")
 
     enrichment_records.sort(key=lambda r: abs(r['confidence'] - 0.5))
-    print("\nMost boderline (closest to 0.5 confidence):")
+    print("\nMost borderline (closest to 0.5 confidence):")
     for r in enrichment_records[:3]:
         print(f"    {r['date']}: {r['confidence']:.3f}")
 
@@ -182,7 +183,8 @@ def double_transform_flow():
     count = load(enrichment_records)
 
     print(f"Upserted {count} rows into weather_enriched")
-
+    verify()
+    
 if __name__ == "__main__":
     double_transform_flow()
 
