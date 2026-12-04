@@ -110,7 +110,7 @@ def transform(raw_records: list) -> list:
     print(f"Skip days: {len(skip_days)}")
     print(f"Confidence range: {min(confidences):.2f} - {max(confidences):.2f}")
 
-    by_date = {r["date"]: r for r in raw_records}
+    by_date = {r["date"]: r for r in raw_rows}
 
     # LLM enrich
     for i, record in enumerate(enrichment_records):

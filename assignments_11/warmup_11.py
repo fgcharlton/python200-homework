@@ -18,7 +18,7 @@ observability (knowing what ran, what failed, and why), which matters much more 
 # Write just the decorator line for a task named call_api that retries up to 3 times with a 30-second delay between attempts.
 from prefect import task 
 
-@task(retries=2, retry_delay_seconds=30)
+@task(retries=3, retry_delay_seconds=30)
 def call_api(url: str) -> list:
     ...
 
