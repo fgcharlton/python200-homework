@@ -14,8 +14,8 @@ supabase = create_client(os.getenv("SUPABASE_URL"), os.getenv("SUPABASE_KEY"))
 url = "https://archive-api.open-meteo.com/v1/archive"
 
 params = {
-    "latitude": 36.0726,
-    "longitude": 79.7915,
+    "latitude": 36.044659,
+    "longitude": -79.766235,
     "start_date": "2023-01-01",
     "end_date": "2023-12-31",
     "daily": [

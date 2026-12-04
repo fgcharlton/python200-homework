@@ -8,6 +8,7 @@
             "previewLimit": 50,
             "server": "aws-0-us-west-2.pooler.supabase.com",
             "port": 5432,
+            "askForPassword": true,
             "driver": "PostgreSQL",
             "name": "supabase-weather",
             "database": "postgres",
