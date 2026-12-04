@@ -1,3 +1,5 @@
+# Video Link: https://youtu.be/ywzRua0vTXM
+
 # Part 2: Project -- Full ETL Pipeline
 
 # Setup
